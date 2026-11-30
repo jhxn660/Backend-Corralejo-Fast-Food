@@ -17,9 +17,9 @@ router.post('/login', loginUser);
 // 3. Renovacion de Credenciales (token)
 router.get('/renew-token', authMiddleware, verifyAuthenticate);
 
-// 4. Cambiar Contraseña
+// 4. Cambiar Contraseña. 
 
-// 5. Recuperar Cuenta 
+// 5. Recuperar Cuenta. 
 
 // 6. habilitar una cuenta registrada públicamente.
 
