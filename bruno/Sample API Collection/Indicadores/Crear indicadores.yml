@@ -1,0 +1,67 @@
+info:
+  name: Crear indicadores
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: http://localhost:3000/api/indicators
+  headers:
+    - name: X-Token
+      value: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJfaWQiOiI2YWY3MzhmOWIwNzU1MTViNzE5ZDM1MmIiLCJuYW1lIjoiSnVhblMiLCJlbWFpbCI6IjQ1NjU0NDczODN3M0BnbWFpbC5jb20iLCJyb2xlIjoiQ2xpZW50ZSIsInN0YXRlIjp0cnVlLCJpYXQiOjE3OTQ1ODcwNDEsImV4cCI6MTc5NDU5MDY0MX0.xbJ7WdSOoqv-EBSWGqkPJXSH1MUawKsp2IrzEZsKkcQ
+  body:
+    type: json
+    data: |-
+      {
+        "periodo": "2026-11",
+        "kpis": [
+          {
+            "id": "k1",
+            "variant": "primary",
+            "icon": "fa-dollar-sign",
+            "label": "Ventas del mes",
+            "value": "$1.500.000",
+            "trend": "+12%"
+          },
+          {
+            "id": "k2",
+            "variant": "success",
+            "icon": "fa-chart-line",
+            "label": "Ventas del año",
+            "value": "$18.000.000",
+            "trend": "+20%"
+          },
+          {
+            "id": "k3",
+            "variant": "warning",
+            "icon": "fa-burger",
+            "label": "Productos vendidos",
+            "value": "1.200",
+            "trend": "+8%"
+          }
+        ],
+        "goal": {
+          "label": "Meta anual 2026",
+          "value": "$50.000.000",
+          "progressPercent": 36,
+          "remaining": "$32.000.000"
+        },
+        "comparison": {
+          "previous": { "sales": "$15.000.000", "products": "980" },
+          "current": { "sales": "$18.000.000", "products": "1.200" },
+          "yearlyDiff": "+20%",
+          "yearlyNote": "Crecimiento frente al año anterior",
+          "monthly": { "value": "$1.500.000" }
+        },
+        "productRows": [],
+        "ranking": [],
+        "reviews": []
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

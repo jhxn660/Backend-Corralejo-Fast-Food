@@ -17,6 +17,10 @@ router.post('/login', loginUser);
 // 3. Renovacion de Credenciales (token)
 router.get('/renew-token', authMiddleware, verifyAuthenticate);
 
-// Pendiente: 4. recuperar contraseña · 5. habilitar una cuenta registrada públicamente.
+// 4. Cambiar Contraseña
+
+// 5. Recuperar Cuenta 
+
+// 6. habilitar una cuenta registrada públicamente.
 
 export default router;
