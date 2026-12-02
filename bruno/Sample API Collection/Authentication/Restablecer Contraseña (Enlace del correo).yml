@@ -1,0 +1,27 @@
+info:
+  name: Restablecer Contraseña (Enlace del correo)
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "http://localhost:3000/api/auth/reset-password/{{resetToken}}"
+  body:
+    type: json
+    data: |-
+      // PRUEBA: sin token de sesión. Requiere {{resetToken}}: el token del enlace (ver "Recuperar Contraseña").
+      // Esperado 200: la contraseña nueva queda guardada (hasheada) y las sesiones abiertas dejan de valer.
+      // El mismo enlace otra vez, vencido o inventado → 400. Contraseñas distintas o débiles → 400.
+      // La contraseña: 7 a 60 caracteres, mayúscula, minúscula, número y símbolo, sin espacios.
+      {
+        "password": "Nueva@2026",
+        "confirmPassword": "Nueva@2026"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

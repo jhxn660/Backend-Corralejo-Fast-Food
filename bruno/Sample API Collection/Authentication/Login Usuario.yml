@@ -9,11 +9,11 @@ http:
   body:
     type: json
     data: |-
-      // PRUEBA: ejecútalo PRIMERO. Guarda el token en {{token}} (dura 1 hora).
+      // PRUEBA: ejecútalo PRIMERO. Guarda el token en {{token}} (dura 2 horas).
       // Usa la cuenta del rol que vas a probar: Owner, Administrador, Empleado o Cliente.
       // Esperado 200 { msg, token, data }.
       // Correo inexistente o clave incorrecta → 401 "Credenciales inválidas" (mismo mensaje a propósito).
-      // Variante: "email": { "$ne": null } → 401 (se rechaza todo lo que no sea texto).
+      // Variante: "email": { "$ne": null } → 400 (se rechaza todo lo que no sea texto).
       {
         "email": "45547383w3@gmail.com",
         "password": "Hol@hoal12"

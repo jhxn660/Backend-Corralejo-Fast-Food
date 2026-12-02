@@ -1,7 +1,7 @@
 import cors from 'cors';
 import express from 'express';
 
-import { ensureBody, rejectMongoOperators } from './middlewares/body.middleware.js';
+import { ensureBody, JSON_LIMIT, rejectMongoOperators } from './middlewares/body.middleware.js';
 import { errorHandler, notFoundHandler } from './middlewares/error.middleware.js';
 import authRoute from './routes/auth.routes.js';
 import categoriesRoute from './routes/categories.routes.js';
@@ -39,7 +39,9 @@ if (!allowedOrigins.length) {
 }
 
 app.use(cors({ origin: allowedOrigins.length ? allowedOrigins : true }));
-app.use(express.json());
+// Las fotos de los productos viajan dentro del JSON (data: URL). El límite por defecto (100 KB)
+// rechazaba una foto normal; un cuerpo más grande que JSON_LIMIT responde 413 (errorHandler).
+app.use(express.json({ limit: JSON_LIMIT }));
 app.use(ensureBody);
 app.use(rejectMongoOperators);
 

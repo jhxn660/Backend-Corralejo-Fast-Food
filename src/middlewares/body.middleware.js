@@ -4,6 +4,10 @@
  * sin que cada controlador tenga que acordarse de hacerlo.
  */
 
+// Tamaño máximo del cuerpo JSON (express.json en app.js). Alcanza para la foto de un producto
+// reducida en el Frontend (800 px en JPEG, unos cientos de KB en base64).
+const JSON_LIMIT = '2mb';
+
 // Express 5 deja req.body en undefined cuando la petición no trae cuerpo JSON.
 // Con {} los controladores pueden desestructurar el body sin comprobar si existe.
 const ensureBody = (req, res, next) => {
@@ -34,4 +38,4 @@ const rejectMongoOperators = (req, res, next) => {
     next();
 };
 
-export { ensureBody, rejectMongoOperators };
+export { ensureBody, JSON_LIMIT, rejectMongoOperators };

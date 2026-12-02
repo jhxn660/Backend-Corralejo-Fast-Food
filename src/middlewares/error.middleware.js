@@ -32,6 +32,11 @@ const errorHandler = (error, req, res, next) => {
         return res.status(400).json({ msg: 'El cuerpo de la petición no es un JSON válido' });
     }
 
+    // Cuerpo mayor que JSON_LIMIT (body.middleware.js); el caso típico es una imagen muy pesada
+    if (error.type === 'entity.too.large') {
+        return res.status(413).json({ msg: 'La información enviada es demasiado grande. Si incluye una imagen, usa una más liviana' });
+    }
+
     // Errores de persistencia (validación de Schema, duplicidad, ObjectId inválido) → 400
     const validationErrors = handleMongooseError(error);
     if (validationErrors) {

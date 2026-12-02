@@ -9,11 +9,16 @@ const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{
 
 const PUBLIC_RELATIONS = [ 'createdBy', 'name email role' ];
 
-// Crear un usuario y devolverlo sin la contraseña
-const dbCreateUser = async (newUser) => {
-    if (typeof newUser.password !== 'string' || !passwordRegex.test(newUser.password)) {
+// La misma política para el registro, el cambio y la recuperación de contraseña (auth.services.js)
+const assertPasswordPolicy = (password) => {
+    if (typeof password !== 'string' || !passwordRegex.test(password)) {
         throw new HttpError(400, 'La contraseña debe tener entre 7 y 60 caracteres, incluir al menos una mayúscula, una minúscula, un número y un símbolo');
     }
+};
+
+// Crear un usuario y devolverlo sin la contraseña
+const dbCreateUser = async (newUser) => {
+    assertPasswordPolicy(newUser.password);
 
     const user = await userModel.create({ ...newUser, password: await generatePassword(newUser.password) });
 
@@ -54,10 +59,17 @@ const dbGetUsers = async (page = 1, limit = 10, status = 'true', role) => {
     return { users, total, page: pageNumber, limit: limitNumber, totalPages: Math.ceil(total / limitNumber) };
 };
 
-// findOneAndUpdate NO re-hashea la contraseña: el controlador la descarta antes de llegar aquí.
+/**
+ * findOneAndUpdate NO re-hashea la contraseña: el controlador la descarta antes de llegar aquí.
+ * Un teléfono vacío (null o '') se QUITA del documento: el índice único de `phone` es sparse, que
+ * ignora el campo ausente pero no el null (dos cuentas con phone: null chocarían).
+ */
 const dbUpdateUser = async (id, userUpdated) => {
+    const { phone, ...rest } = userUpdated;
+    const update = phone === null || phone === '' ? { ...rest, $unset: { phone: 1 } } : userUpdated;
+
     return await userModel
-        .findOneAndUpdate({ _id: id }, userUpdated, { returnDocument: 'after', runValidators: true })
+        .findOneAndUpdate({ _id: id }, update, { returnDocument: 'after', runValidators: true })
         .select('-password');
 };
 
@@ -79,6 +91,7 @@ const dbGetActiveUserById = async (id) => {
 };
 
 export {
+    assertPasswordPolicy,
     dbCreateUser,
     dbGetUser,
     dbGetUsers,

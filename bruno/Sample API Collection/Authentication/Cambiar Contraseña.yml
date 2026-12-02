@@ -1,0 +1,40 @@
+info:
+  name: Cambiar Contraseña
+  type: http
+  seq: 6
+
+http:
+  method: PATCH
+  url: http://localhost:3000/api/auth/change-password
+  headers:
+    - name: X-Token
+      value: "{{token}}"
+  body:
+    type: json
+    data: |-
+      // PRUEBA: requiere {{token}} vigente (Login). Cualquier rol cambia SU contraseña.
+      // Esperado 200 { msg, token, data }: el token nuevo reemplaza a {{token}}; los anteriores dejan de valer (401).
+      // Contraseña actual incorrecta → 400 (no 401: la sesión sigue abierta).
+      // Nueva igual a la actual, débil o sin confirmar igual → 400. Sin token → 401.
+      {
+        "currentPassword": "Hol@hoal12",
+        "newPassword": "Nueva@2026",
+        "confirmPassword": "Nueva@2026"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        // El token anterior ya no sirve: se guarda el nuevo
+        if (res.status === 200) {
+          bru.setVar("token", res.body.token);
+        }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -249,6 +249,10 @@ describe('Productos: visibilidad (status)', () => {
         }), 201).data;
 
         ids.product = product._id;
+
+        // La categoría de un producto debe existir y ser de tipo Producto (igual que en insumos)
+        expectStatus(await request('POST', '/api/products', { token: tokens.admin, body: { name: 'Producto en insumos', price: 1, category: ids.supplyCategory } }), 400);
+        expectStatus(await request('PATCH', `/api/products/${ids.product}`, { token: tokens.admin, body: { category: ids.supplyCategory } }), 400);
         assert.equal(product.status, true);
 
         const publicList = expectStatus(await request('GET', '/api/products/public'), 200).data;
@@ -998,6 +1002,22 @@ describe('Establecimiento, horarios y ubicaciones', () => {
         }), 400);
 
         expectStatus(await request('DELETE', `/api/cierres/${cierre._id}`, { token: tokens.admin }), 200);
+    });
+
+    test('horarios: un solo registro por día de la semana y horas HH:MM de 24 h', async () => {
+        expectStatus(await request('POST', '/api/horarios', {
+            token: tokens.admin, body: { dia: 'Miércoles', horaApertura: '08:00 AM', horaCierre: '10:00 PM' }
+        }), 400);
+
+        const martes = expectStatus(await request('POST', '/api/horarios', {
+            token: tokens.admin, body: { dia: 'Martes', horaApertura: '11:00', horaCierre: '22:00' }
+        }), 201).data;
+
+        expectStatus(await request('POST', '/api/horarios', {
+            token: tokens.admin, body: { dia: 'Martes', horaApertura: '12:00', horaCierre: '20:00' }
+        }), 400);
+
+        expectStatus(await request('DELETE', `/api/horarios/${martes._id}`, { token: tokens.admin }), 200);
     });
 });
 

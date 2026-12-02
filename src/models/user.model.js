@@ -8,6 +8,7 @@ import { Schema, model } from 'mongoose';
 // - [a-zA-Z]{2,}      : Dominio de nivel superior / TLD (solo letras, mínimo 2 caracteres: com, co, edu, org, etc.)
 // - $                 : Fin de la cadena
 const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+// La recuperación de contraseña valida el correo con esta MISMA expresión (auth.controllers.js).
 // La política de contraseña NO vive aquí: el Schema solo recibe el hash de bcrypt. Ver passwordRegex en users.services.js.
 
 const phoneRegex = /^(?:\+57)?3[0-9]{9}$/;
@@ -94,6 +95,24 @@ const UserSchema = new Schema(
             type: Schema.Types.ObjectId,
             ref: 'User',
             default: null
+        },
+        // RECUPERACIÓN DE CONTRASEÑA. Se guarda el hash SHA-256 del token del enlace (el token en
+        // claro solo viaja en el correo) y su vencimiento. Un solo uso: se borran al usarse.
+        // `select: false`: ninguna consulta normal los devuelve.
+        resetPasswordToken: {
+            type: String,
+            select: false,
+            index: { sparse: true }
+        },
+        resetPasswordExpires: {
+            type: Date,
+            select: false
+        },
+        // Último cambio de contraseña (cambio o recuperación). authMiddleware rechaza los tokens
+        // de sesión firmados antes: cambiar la contraseña cierra las demás sesiones abiertas.
+        passwordChangedAt: {
+            type: Date,
+            default: null
         }
     },
     {
@@ -105,5 +124,5 @@ const UserSchema = new Schema(
 // Mongoose crea la coleccion en plural: users
 const userModel = model('User', UserSchema);
 
-export { USER_ROLE_VALUES };
+export { USER_ROLE_VALUES, emailRegex };
 export default userModel;

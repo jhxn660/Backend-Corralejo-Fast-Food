@@ -1,4 +1,4 @@
-import { validateToken } from '../helpers/jwt.helper.js';
+import { issuedBefore, validateToken } from '../helpers/jwt.helper.js';
 import { dbGetActiveUserById } from '../services/users.services.js';
 
 // El token viaja en X-Token; también se acepta el estándar `Authorization: Bearer <token>`.
@@ -36,6 +36,12 @@ const authMiddleware = async (req, res, next) => {
 
         if (!userFound) {
             return reject(res, 'El usuario esta deshabilitado o ya no se encuentra registrado en el sistema');
+        }
+
+        // Un token firmado antes del último cambio de contraseña ya no vale: cambiar o recuperar la
+        // contraseña cierra las demás sesiones (el token que entrega change-password es posterior).
+        if (userFound.passwordChangedAt && issuedBefore(payload, userFound.passwordChangedAt)) {
+            return reject(res, 'La contraseña de la cuenta cambió: inicia sesión de nuevo');
         }
 
         req.userFound = userFound;

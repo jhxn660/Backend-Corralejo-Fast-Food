@@ -24,20 +24,27 @@ const EstablecimientoSchema = new Schema({
     versionKey: false
 });
 
+// Horas en HH:MM de 24 h: es lo que envía y lee el FrontEnd (<input type="time">)
+const HORA_24 = [/^([01]\d|2[0-3]):[0-5]\d$/, 'La hora debe tener el formato HH:MM (24 h)'];
+
 // HORARIO
 const HorarioSchema = new Schema({
     dia: {
         type: String,
         required: [true, 'El día de la semana es obligatorio'],
-        enum: ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
+        enum: ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'],
+        // Un registro por día: el horario semanal se edita, no se duplica (duplicado → 11000 → 400)
+        unique: true
     },
     horaApertura: {
         type: String,
-        required: [true, 'La hora de apertura es obligatoria']
+        required: [true, 'La hora de apertura es obligatoria'],
+        match: HORA_24
     },
     horaCierre: {
         type: String,
-        required: [true, 'La hora de cierre es obligatoria']
+        required: [true, 'La hora de cierre es obligatoria'],
+        match: HORA_24
     },
     estaAbierto: {
         type: Boolean,
@@ -91,7 +98,6 @@ const UbicacionSchema = new Schema({
 // CIERRE: lo que pasa UNA fecha concreta (p. ej. 2026-12-24), aparte del horario semanal.
 // Por defecto esa fecha está cerrada; con estaAbierto: true abre con su propio horario.
 // Cambiar el viernes 27 no toca los demás viernes: eso lo hace /horarios.
-const HORA_24 = [/^([01]\d|2[0-3]):[0-5]\d$/, 'La hora debe tener el formato HH:MM (24 h)'];
 
 const CierreSchema = new Schema({
     fecha: {

@@ -454,6 +454,18 @@ refactorización.
 | **Estrellas por producto** | `GET /api/products/public` añade `rating: { score, count }` con `dbGetProductReviews` (el mismo cálculo de reseñas de Indicadores; su `limit` ahora es opcional). |
 | **Optimización de consultas** (nov. 2026) | Las consultas independientes de las escrituras van en `Promise.all` y se quitaron las repetidas (sección 3, "Paralelismo"). Con ~100 ms de latencia por consulta: vender un pedido 2,9 s → 1,6 s, venta directa 2,5 s → 1,5 s, cancelar un pedido vendido o eliminar una venta ~40 % menos. Rutas, parámetros y respuestas no cambiaron. |
 
+### Contraseñas, roles y límites (dic. 2026)
+
+| Cambio | Cómo |
+|---|---|
+| **Recuperar contraseña** | `auth.services.js`: token de 256 bits; en la BD solo su hash SHA-256 (`resetPasswordToken`, `select: false`) y `resetPasswordExpires` (15 min). El correo (`helpers/mail.helper.js` + `templates/password-reset.template.js` + `config/brand.config.js`) lleva `<FRONTEND_URL>/restablecer/<token>`. Usarlo es atómico y de un solo uso. `forgot-password` responde igual exista o no la cuenta. |
+| **Cambiar contraseña** | `PATCH /api/auth/change-password`: valida la actual (incorrecta → **400**, no 401: el Frontend cierra la sesión con un 401) y devuelve un token nuevo. |
+| **Cerrar otras sesiones** | `passwordChangedAt` en el usuario; `authMiddleware` rechaza tokens firmados antes (`issuedBefore` en `jwt.helper.js`, con `iatMs` en milisegundos). |
+| **Límite de intentos** | `middlewares/rate-limit.middleware.js` (en memoria, una instancia): `recoveryLimiter`, 5 cada 15 min por IP + correo/enlace → 429. |
+| **Owner vs Administrador** | `users.controllers.js`: las cuentas de Administrador (alta, ascenso, edición, estado, baja) son del Owner; el Administrador edita su propia cuenta sin cambiar rol ni estado. Los campos del servidor (`resetPassword*`, `passwordChangedAt`, `deletedAt`…) se descartan del body. |
+| **Cuerpo de 2 MB** | `JSON_LIMIT` en `body.middleware.js`: una foto de producto en `data:` URL superaba los 100 KB por defecto y daba 500. Más grande → 413. |
+| **Quitar el teléfono** | `phone: null` o `''` en PATCH → `$unset` (el índice `sparse` indexa los `null`: dos cuentas sin teléfono chocaban). |
+
 ### Pendientes conocidos (anotados, no implementados)
 
 - **Baja lógica de usuarios:** el modelo ya tiene `deletedAt` y `deletedBy` y existe

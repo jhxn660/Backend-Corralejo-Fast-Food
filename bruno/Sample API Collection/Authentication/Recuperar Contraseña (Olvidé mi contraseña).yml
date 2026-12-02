@@ -1,0 +1,27 @@
+info:
+  name: Recuperar Contraseña (Olvidé mi contraseña)
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: http://localhost:3000/api/auth/forgot-password
+  body:
+    type: json
+    data: |-
+      // PRUEBA: sin token. Envía al correo un enlace <FRONTEND_URL>/restablecer/<token> (vence en 15 min, un solo uso).
+      // Esperado 200 con el MISMO mensaje exista o no la cuenta (no revela qué correos están registrados).
+      // Sin SMTP_HOST en el .env (desarrollo), el correo no se envía: el enlace sale en la consola del servidor.
+      // Copia los 64 caracteres del final del enlace en la variable {{resetToken}} para "Restablecer Contraseña".
+      // Correo vacío o mal escrito → 400. Más de 5 intentos en 15 min con el mismo correo → 429.
+      {
+        "email": "45547383w3@gmail.com"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

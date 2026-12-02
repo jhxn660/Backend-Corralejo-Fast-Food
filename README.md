@@ -64,6 +64,9 @@ Edita `.env` con tus valores. El archivo `.env` nunca se versiona.
 | `JWT_SECRET` | Sí | Secreto con el que se firman los tokens. Sin él, el login responde 500. | *(cadena aleatoria de 64 caracteres)* |
 | `CORS_ORIGIN` | No | Orígenes permitidos, separados por comas. Vacío = cualquiera (solo desarrollo). | `http://localhost:5173` |
 | `BUSINESS_TIMEZONE` | No | Zona horaria con la que se agrupan las ventas por día. | `America/Bogota` |
+| `FRONTEND_URL` | No | Dirección del Frontend para el enlace del correo de recuperación. Si falta, el primer origen de `CORS_ORIGIN`. | `http://localhost:5173` |
+| `SMTP_HOST` · `SMTP_PORT` · `SMTP_SECURE` · `SMTP_USER` · `SMTP_PASS` | Solo en producción | Servidor de correo. Sin `SMTP_HOST`, en desarrollo el correo no sale: el enlace se imprime en la consola. | `smtp.gmail.com` · `465` · `true` |
+| `MAIL_FROM` · `EMAIL_ASSETS_URL` | No | Remitente del correo · URL pública de sus imágenes (si falta, se adjuntan desde `src/assets`). | |
 
 Generar un secreto propio:
 
@@ -118,9 +121,16 @@ Todas las respuestas correctas tienen la forma `{ msg, data }`; los errores, `{ 
 | POST | `/api/auth/register` | Público | Registro (siempre como Cliente) |
 | POST | `/api/auth/login` | Público | Inicio de sesión: devuelve el token |
 | GET | `/api/auth/renew-token` | Con token | Renueva el token |
+| PATCH | `/api/auth/change-password` | Con token | Cambiar contraseña: `{ currentPassword, newPassword, confirmPassword }`. Responde un token nuevo; las demás sesiones dejan de valer |
+| POST | `/api/auth/forgot-password` | Público | Envía al correo un enlace `<FRONTEND_URL>/restablecer/<token>` (15 min, un uso). Misma respuesta exista o no la cuenta; 5 intentos / 15 min |
+| POST | `/api/auth/reset-password/:token` | Público | Fija la nueva contraseña con el token del enlace: `{ password, confirmPassword }` |
 | GET · POST | `/api/users` | Admin | Listar (`?page&limit&status&role`; `status` = `true`, `false` o `all`, por defecto `all`) · crear usuario |
 | GET · PATCH | `/api/users/:id` | Admin o el propio usuario | Ver · editar |
-| DELETE | `/api/users/:id` | Admin | Eliminar (solo un Owner gestiona cuentas Owner) |
+| DELETE | `/api/users/:id` | Admin | Eliminar |
+
+**Owner y Administrador:** solo el Owner crea, edita, activa/desactiva o da de baja cuentas Owner y
+de Administrador (y asciende a alguien a Administrador). El Administrador gestiona Empleados y edita
+los datos de su propia cuenta, pero no su rol ni su estado.
 | GET | `/api/categories` · `/:id` | Personal | Listar · ver categoría |
 | POST · PATCH · DELETE | `/api/categories` · `/:id` | Admin | Crear · editar · eliminar |
 | GET | `/api/products/public` | Público | Carta: solo productos visibles, con `rating` { score 1-5, count } de los comentarios por QR |

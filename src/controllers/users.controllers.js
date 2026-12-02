@@ -5,11 +5,27 @@ import { dbCreateUser, dbDeleteUser, dbGetUser, dbGetUsers, dbUpdateUser } from 
 
 const NOT_FOUND = 'Usuario no encontrado';
 
+// Campos que fija el servidor: nunca se aceptan del body. Sin esto, quien edita una cuenta podría
+// escribir su token de recuperación (y luego usarlo) o marcarla como dada de baja.
+const SERVER_FIELDS = Object.freeze([ 'createdBy', 'deletedAt', 'deletedBy', 'resetPasswordToken', 'resetPasswordExpires', 'passwordChangedAt' ]);
+
+const withoutServerFields = (body) => Object.fromEntries(
+    Object.entries(body).filter(([ field ]) => !SERVER_FIELDS.includes(field))
+);
+
 // Solo un Owner puede crear, editar o eliminar otro Owner, o ascender a alguien a Owner.
 // Sin esta regla un Administrador podría darse a sí mismo (o a otro) el rol máximo.
 const assertCanManageOwner = (actor, ...roles) => {
     if (roles.includes(ROLES.OWNER) && actor?.role !== ROLES.OWNER) {
         throw new HttpError(403, 'Solo un Owner puede gestionar cuentas Owner');
+    }
+};
+
+// Las cuentas de Administrador (alta, ascenso, edición, estado y baja) también son del Owner.
+// El Administrador gestiona Empleados y edita los datos de su propia cuenta (ver updateUser).
+const assertCanManageAdmin = (actor, ...roles) => {
+    if (roles.includes(ROLES.ADMIN) && actor?.role !== ROLES.OWNER) {
+        throw new HttpError(403, 'Solo un Owner puede gestionar cuentas de Administrador');
     }
 };
 
@@ -21,8 +37,9 @@ const assertCanManageOwner = (actor, ...roles) => {
  */
 const createUser = asyncHandler(async (req, res) => {
     assertCanManageOwner(req.userFound, req.body.role);
+    assertCanManageAdmin(req.userFound, req.body.role);
 
-    const data = await dbCreateUser({ ...req.body, createdBy: req.userFound?._id ?? null });
+    const data = await dbCreateUser({ ...withoutServerFields(req.body), createdBy: req.userFound?._id ?? null });
 
     res.status(201).json({ msg: 'Registra Usuario', data });
 }, 'Error al registrar el usuario');
@@ -40,8 +57,8 @@ const getUsers = asyncHandler(async (req, res) => {
 
 // PATCH y PUT comparten handler. La ruta ya garantizó que es un administrador o el propio usuario.
 const updateUser = asyncHandler(async (req, res) => {
-    // La contraseña no se cambia por aquí (findOneAndUpdate no la hashearía) ni el autor del registro
-    const { password, createdBy, ...changes } = req.body;
+    // La contraseña no se cambia por aquí (findOneAndUpdate no la hashearía; ver PATCH /api/auth/change-password)
+    const { password, ...changes } = withoutServerFields(req.body);
 
     // Quien edita su propia cuenta sin ser administrador no puede cambiarse el rol ni el estado
     if (!ADMIN_ROLES.includes(req.userFound.role)) {
@@ -51,6 +68,18 @@ const updateUser = asyncHandler(async (req, res) => {
 
     const target = assertFound(await dbGetUser(req.params.id), NOT_FOUND);
     assertCanManageOwner(req.userFound, target.role, changes.role);
+
+    // Un Administrador edita los datos de SU cuenta, pero no su rol ni su estado, y no toca la de
+    // otro Administrador (cambiarle el correo le daría su cuenta vía "olvidé mi contraseña") ni
+    // asciende a nadie a Administrador: eso es del Owner.
+    const ownAccount = String(target._id) === String(req.userFound._id);
+
+    if (target.role === ROLES.ADMIN && ownAccount && req.userFound.role !== ROLES.OWNER) {
+        delete changes.role;
+        delete changes.status;
+    } else {
+        assertCanManageAdmin(req.userFound, target.role, changes.role);
+    }
 
     res.json({ msg: 'Usuario Actualizado', data: await dbUpdateUser(req.params.id, changes) });
 }, 'No se ha podido actualizar el usuario');

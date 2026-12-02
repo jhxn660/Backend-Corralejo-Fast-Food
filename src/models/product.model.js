@@ -1,5 +1,7 @@
 import { Schema, model } from 'mongoose';
 
+import CategoryModel from './category.model.js';
+
 const ProductSchema = new Schema({
     name: {
         minlength: [5, 'El nombre del producto debe de tener al menos 5 caracteres'],
@@ -40,7 +42,12 @@ const ProductSchema = new Schema({
     category: {
         type: Schema.Types.ObjectId,
         ref: 'category',
-        required: [true, 'El ID de la categoria es obligatorio']
+        required: [true, 'El ID de la categoria es obligatorio'],
+        validate: {
+            // Igual que en insumos: la categoria debe existir y ser de tipo Producto
+            validator: async (id) => Boolean(await CategoryModel.exists({ _id: id, type: 'Producto' })),
+            message: 'La categoria no existe o no es de tipo Producto'
+        }
     },
     // COMBO = un producto que agrupa productos ya hechos (ej. 1 Hamburguesa + 1 Papas).
     // Lista vacía = producto normal. Se vende como cualquier producto y, al venderse, gasta las
