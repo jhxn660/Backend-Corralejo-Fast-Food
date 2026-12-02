@@ -854,8 +854,10 @@ describe('Comentarios: ticket QR y visibilidad (status)', () => {
         assert.equal(updated.codigo, ids.saleA.qr);
 
         expectStatus(await request('PATCH', `/api/comments/${ids.commentA}`, { token: tokens.admin, body: { calificacion: 9 } }), 400);
-        expectStatus(await request('DELETE', `/api/comments/${ids.commentA}`, { token: tokens.admin }), 200);
-        expectStatus(await request('GET', `/api/comments/${ids.commentA}`, { token: tokens.admin }), 404);
+        // Borrado desactivado: ni el Administrador ni el Owner pueden; el comentario sigue ahí.
+        expectStatus(await request('DELETE', `/api/comments/${ids.commentA}`, { token: tokens.admin }), 403);
+        expectStatus(await request('DELETE', `/api/comments/${ids.commentA}`, { token: tokens.owner }), 403);
+        expectStatus(await request('GET', `/api/comments/${ids.commentA}`, { token: tokens.admin }), 200);
     });
 });
 

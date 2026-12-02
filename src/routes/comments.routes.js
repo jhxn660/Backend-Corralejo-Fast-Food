@@ -40,6 +40,10 @@ router.get('/:id', requireRoles(STAFF_ROLES), getComment);
 router.patch('/:id', requireRoles(ADMIN_ROLES), updateComment);
 // Mostrar / ocultar (soft-toggle): { "status": boolean }
 router.patch('/:id/status', requireRoles(ADMIN_ROLES), setCommentStatus);
-router.delete('/:id', requireRoles(ADMIN_ROLES), deleteComment);
+// Borrado DESACTIVADO: los comentarios alimentan los indicadores, así que solo se ocultan
+// (PATCH /:id/status). La ruta se conserva por si algún día hace falta, pero ningún rol tiene
+// acceso: la lista vacía hace que toda petición responda 403. Para reactivarla, pon los roles.
+const DELETE_ROLES = Object.freeze([]);
+router.delete('/:id', requireRoles(DELETE_ROLES), deleteComment);
 
 export default router;
