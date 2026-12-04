@@ -62,8 +62,18 @@ const updatePQRS = asyncHandler(async (req, res) => {
     res.json({ msg: 'Actualizar PQRS', data: assertFound(await dbUpdatePQRS(req.params.id, changes), NOT_FOUND) });
 }, 'No se pudo actualizar la PQRS');
 
+// Solo se elimina una PQRS 'Resuelto': mientras siga abierta es trabajo pendiente con el cliente.
+// 404 si no existe; 409 si existe pero no está resuelta.
 const deletePQRS = asyncHandler(async (req, res) => {
-    res.json({ msg: 'Eliminar PQRS', data: assertFound(await dbDeletePQRS(req.params.id), NOT_FOUND) });
+    const deleted = await dbDeletePQRS(req.params.id);
+
+    if (!deleted) {
+        const pqrs = assertFound(await dbGetPQRS(req.params.id), NOT_FOUND);
+
+        throw new HttpError(409, `Solo se puede eliminar una PQRS resuelta (estado actual: ${pqrs.estado})`);
+    }
+
+    res.json({ msg: 'Eliminar PQRS', data: deleted });
 }, 'No se pudo eliminar la PQRS');
 
 export {

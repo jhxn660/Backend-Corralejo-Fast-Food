@@ -34,8 +34,10 @@ const dbUpdatePQRS = async (id, pqrsUpdate) => {
     ).populate(...AUTHOR);
 };
 
+// Solo se borra una PQRS 'Resuelto'. El estado va en el mismo filtro del borrado: si alguien la
+// reabre a la vez, no se elimina (no hay hueco entre comprobar y borrar). null = no se borró.
 const dbDeletePQRS = async (id) => {
-    return await PQRSModel.findOneAndDelete({ _id: id });
+    return await PQRSModel.findOneAndDelete({ _id: id, estado: 'Resuelto' });
 };
 
 export {

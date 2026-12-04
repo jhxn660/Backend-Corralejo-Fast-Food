@@ -899,6 +899,8 @@ describe('PQRS', () => {
 
         expectStatus(await request('GET', '/api/pqrs', { token: tokens.employee }), 200);
         expectStatus(await request('GET', `/api/pqrs/${pqrs._id}`, { token: tokens.employee }), 200);
+        // Sin resolver no se elimina (409); resuelta sí
+        expectStatus(await request('DELETE', `/api/pqrs/${pqrs._id}`, { token: tokens.admin }), 409);
         assert.equal(expectStatus(await request('PATCH', `/api/pqrs/${pqrs._id}`, { token: tokens.admin, body: { estado: 'Resuelto' } }), 200).data.estado, 'Resuelto');
         expectStatus(await request('DELETE', `/api/pqrs/${pqrs._id}`, { token: tokens.admin }), 200);
     });
